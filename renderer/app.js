@@ -1,5 +1,6 @@
 const $ = (id) => document.getElementById(id);
-const DISCORD = 'https://discord.gg/REPLACE_ME';
+const DISCORD = 'https://discord.gg/wvagAzD8C';
+const GITHUB = 'https://github.com/alhila511/Tarjim';
 
 const DEFAULTS = {
   text: true, fix: true, prompts: true, short: false, dialect: 'hijazi',
@@ -185,6 +186,13 @@ $('btnRestore').addEventListener('click', async () => {
 
 // ── help + updates ──────────────────────────────────────────────────────────
 ['btnHelp', 'btnHelp2'].forEach((id) => $(id).addEventListener('click', () => window.api.openExternal(DISCORD)));
+$('btnIssues').addEventListener('click', () => window.api.openExternal(GITHUB + '/issues/new'));
+$('btnDiag').addEventListener('click', async () => {
+  try { await window.api.diagnostics(); toast('انسخت معلومات الجهاز. الصقها في بلاغك.'); } catch { toast('تعذّر نسخ المعلومات'); }
+});
+$('btnData').addEventListener('click', async () => {
+  try { if (!(await window.api.openDataFolder())) toast('تعذّر فتح المجلد'); } catch { toast('تعذّر فتح المجلد'); }
+});
 
 window.api.onUpdate((u) => {
   const box = $('updateBox'), txt = $('updateText'), bar = $('updateBar'), btn = $('btnUpdate');

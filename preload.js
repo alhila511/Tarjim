@@ -42,6 +42,8 @@ contextBridge.exposeInMainWorld('api', {
   saveUser: call('save-user-overrides'),
   installUpdate: call('install-update'),
   checkUpdate: call('check-update'),
+  diagnostics: call('diagnostics'),
+  openDataFolder: call('open-data-folder'),
   onLog: (cb) => ipcRenderer.on('log', (_e, m) => cb(m)),
   onUpdate: (cb) => ipcRenderer.on('update', (_e, s) => cb(s)),
 });

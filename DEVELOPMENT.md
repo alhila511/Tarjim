@@ -37,7 +37,7 @@ The 1.0.1 app already downloads newer stable releases on launch and installs on 
 
 Updating Tarjim does not overwrite a running game. The app records the version applied to each game path and requests reapplication after updates. User libraries and settings are preserved. Model downloads and game patches are separate from app installation.
 
-The installer uses a path-aware process check so it only closes the Tarjim instance running from the install directory  Keep installer.nsh and installer-process.ps1: the hook also replaces legacy uninstallers during upgrades to avoid closing the browser.
+The installer uses a path-aware process check so it only closes the Tarjim instance running from the install directory (the project was previously named brave.exe, which collided with the Brave browser). Keep installer.nsh and installer-process.ps1: the hook also replaces legacy uninstallers during upgrades to avoid closing the browser.
 
 ## Architecture and data
 
@@ -48,12 +48,12 @@ The installer uses a path-aware process check so it only closes the Tarjim insta
 - plugin/*.cs: game-side text shaping, voice, recognition and portrait animation.
 - plugin/dist/: built plugin and patch tool; speech helper/runtime built separately.
 
-A character is copied into the game's Character Creator directory and one owned tarjim-UUID identity is added to the game catalog. Removal preserves other characters. Trial mode saves and replaces only DailyCallers; it never publishes a full save.
+A character is copied into the game's Character Creator directory and one owned brave-UUID identity is added to the game catalog. Removal preserves other characters. Trial mode saves and replaces only DailyCallers; it never publishes a full save.
 
 Custom synthesis uses audio.cpp 0.9.3 and Chatterbox Multilingual V3, caches up to 24 phrases per character, and sends completed phrase chunks. This is not native token-streaming synthesis. Standard voices use Supertonic.
 
 See THIRD_PARTY.md for provenance and licenses and README.md for user instructions, privacy, consent and limitations.
 
-## Internal identifiers kept from tarjim
+## Internal identifiers kept from brave
 
-The following names are intentionally unchanged because the compiled plugin DLLs in `plugin/dist` read and write them: the `tarjim-<uuid>` character id prefix, `tarjim-character.json`, the `%APPDATA%/tarjim` data folder, and the `[tarjim_ARABIC_V2]` prompt marker. They are never shown to users. To rename them as well, change them in `characters.js`, `engine/*.py` and `plugin/*.cs`, then rebuild the plugin (`scripts/build-plugin.ps1`) before releasing.
+The following names are intentionally unchanged because the compiled plugin DLLs in `plugin/dist` read and write them: the `brave-<uuid>` character id prefix, `brave-character.json`, the `%APPDATA%/brave` data folder, and the `[BRAVE_ARABIC_V2]` prompt marker. They are never shown to users. To rename them as well, change them in `characters.js`, `engine/*.py` and `plugin/*.cs`, then rebuild the plugin (`scripts/build-plugin.ps1`) before releasing.

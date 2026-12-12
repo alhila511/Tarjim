@@ -8,6 +8,8 @@ if (!window.api) {
     characterNew: async () => ({ ok: true, id: 'brave-' + 'a'.repeat(32) }),
     sttHardware: async () => ({ ok: true, cuda_devices: 1, runtime_installed: false }),
     installSttGpu: async () => ({ ok: true, installed: true }),
+    diagnostics: async () => 'Tarjim dev',
+    openDataFolder: async () => true,
     appInfo: async () => ({ version: '1.0.1', packaged: false }),
     getSettings: async () => ({ tuned: true, gamePath: 'D:\\SteamLibrary\\steamapps\\common\\Scam With Your Friends' }),
     saveSettings: async () => true,

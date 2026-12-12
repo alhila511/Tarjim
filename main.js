@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, clipboard } = require('electron');
 const { spawn, execFile } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -7,8 +7,9 @@ const { createStore } = require('./characters');
 
 const GAME_DIR_NAME = 'Scam With Your Friends';
 const GAME_EXE = 'Scam With Your Friends.exe';
-const DISCORD_URL = 'https://discord.gg/REPLACE_ME';
-const ALLOWED_LINKS = new Set([DISCORD_URL]);
+const DISCORD_URL = 'https://discord.gg/wvagAzD8C';
+const GITHUB_URL = 'https://github.com/alhila511/Tarjim';
+const ALLOWED_LINKS = new Set([DISCORD_URL, GITHUB_URL, GITHUB_URL + '/issues', GITHUB_URL + '/issues/new', GITHUB_URL + '/releases/latest']);
 
 const userFile = () => path.join(app.getPath('userData'), 'user-overrides.json');
 const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
@@ -19,7 +20,8 @@ const fixSource = () => (app.isPackaged ? path.join(process.resourcesPath, 'fix'
 let win;
 let busy = false;
 
-if (!app.requestSingleInstanceLock()) { app.quit(); }
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) { app.quit(); }
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 
 function createWindow() {
@@ -33,6 +35,13 @@ function createWindow() {
   });
   win.setMenuBarVisibility(false);
   win.once('ready-to-show', () => win.show());
+  // Closing in the middle of a patch can leave game files half-written, so ask first.
+  win.on('close', (e) => {
+    if (!busy) return;
+    const choice = dialog.showMessageBoxSync(win, { type: 'warning', buttons: ['إكمال العملية', 'إغلاق رغم ذلك'], defaultId: 0, cancelId: 0,
+      title: 'Tarjim', message: 'فيه عملية تعديل شغّالة الحين.', detail: 'إغلاق الأداة أثناء التطبيق قد يترك ملفات اللعبة ناقصة. الأفضل تنتظر لين تنتهي.' });
+    if (choice === 0) e.preventDefault();
+  });
   win.webContents.setWindowOpenHandler(({ url }) => { openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file://')) { e.preventDefault(); openExternal(url); } });
   // only this app's own page may use the microphone, and nothing else is granted
@@ -49,9 +58,25 @@ function openExternal(url) {
 function readSettings() {
   try { return JSON.parse(fs.readFileSync(settingsFile(), 'utf8')); } catch { return {}; }
 }
-function writeSettings(s) {
-  fs.mkdirSync(path.dirname(settingsFile()), { recursive: true });
-  fs.writeFileSync(settingsFile(), JSON.stringify(s, null, 2), 'utf8');
+// Write to a temp file first so a crash or power loss never leaves a half-written JSON file.
+function writeJsonAtomic(file, value) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = file + '.tarjim-tmp';
+  fs.writeFileSync(tmp, JSON.stringify(value, null, 2), 'utf8');
+  fs.renameSync(tmp, file);
+}
+const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+function writeSettings(s) { writeJsonAtomic(settingsFile(), s); }
+// Keep only tables of string -> string pairs; anything else would break the patcher later.
+function cleanOverrides(data) {
+  const out = { Menu: {}, Controls: {} };
+  if (!isPlainObject(data)) return out;
+  for (const [table, rows] of Object.entries(data)) {
+    if (!isPlainObject(rows)) continue;
+    out[table] = out[table] || {};
+    for (const [k, v] of Object.entries(rows)) if (typeof v === 'string' && k.length <= 2000 && v.length <= 4000) out[table][k] = v;
+  }
+  return out;
 }
 
 // ---- engine -----------------------------------------------------------------
@@ -109,7 +134,7 @@ async function findGame() {
       for (const m of vdf.matchAll(/"path"\s+"([^"]+)"/g)) libs.add(m[1].replace(/\\\\/g, '\\'));
     } catch { /* no vdf */ }
   }
-  for (const d of 'CDEFGH') { libs.add(`${d}:\\SteamLibrary`); libs.add(`${d}:\\Program Files (x86)\\Steam`); }
+  for (const d of 'CDEFGH') { libs.add(`${d}:\\SteamLibrary`); libs.add(`${d}:\\Program Files (x86)\\Steam`); libs.add(`${d}:\\Program Files\\Steam`); }
   for (const lib of libs) {
     const g = path.join(lib, 'steamapps', 'common', GAME_DIR_NAME);
     if (fs.existsSync(g)) return g;
@@ -145,7 +170,7 @@ ipcMain.handle('check-update', () => null);
 // ---- IPC --------------------------------------------------------------------
 ipcMain.handle('app-info', () => ({ version: app.getVersion(), packaged: app.isPackaged, discord: DISCORD_URL }));
 ipcMain.handle('get-settings', () => readSettings());
-ipcMain.handle('save-settings', (_e, s) => { writeSettings(s); return true; });
+ipcMain.handle('save-settings', (_e, s) => { if (!isPlainObject(s)) return false; writeSettings(s); return true; });
 ipcMain.handle('open-external', (_e, url) => openExternal(url));
 ipcMain.handle('find-game', findGame);
 ipcMain.handle('browse', async () => {
@@ -201,9 +226,11 @@ function characterCommand(flag, env, timeout = 180000) {
 }
 async function characterJob(job, gameMustBeClosed = false) {
   if (busy) return { ok: false, error: 'انتظر انتهاء العملية الحالية.' };
-  if (gameMustBeClosed && await isGameRunning()) return { ok: false, error: 'أغلق اللعبة أولًا لتطبيق تغييرات الشخصيات.' };
   busy = true;
-  try { await closeMicWorker(); return { ok: true, ...await job() }; }
+  try {
+    if (gameMustBeClosed && await isGameRunning()) return { ok: false, error: 'أغلق اللعبة أولًا لتطبيق تغييرات الشخصيات.' };
+    await closeMicWorker(); return { ok: true, ...await job() };
+  }
   catch (e) { return { ok: false, error: e.message }; }
   finally { busy = false; }
 }
@@ -309,7 +336,7 @@ let micQueue = Promise.resolve(), micEpoch = 0;
 function closeMicWorker() {
   if (micGameWatch) clearInterval(micGameWatch);
   micGameWatch = null;
-  if (micWorker) { const worker = micWorker; micClosing = micClosing.then(() => worker.close()); }
+  if (micWorker) { const worker = micWorker; micClosing = micClosing.then(() => worker.close()).catch(() => {}); }
   micWorker = null; micWorkerKey = '';
   return micClosing;
 }
@@ -385,15 +412,17 @@ function speechCommand(flag, timeout = 60000) {
 ipcMain.handle('stt-hardware', () => speechCommand('--stt-hardware'));
 ipcMain.handle('install-stt-gpu', async () => {
   if (busy) return { ok: false, error: 'انتظر انتهاء العملية الحالية' };
-  busy = true; await closeMicWorker();
-  try { return await speechCommand('--install-stt-gpu', 40 * 60 * 1000); } finally { busy = false; }
+  busy = true;
+  try { await closeMicWorker(); return await speechCommand('--install-stt-gpu', 40 * 60 * 1000); } finally { busy = false; }
 });
 
-ipcMain.handle('apply', async (_e, game, o) => {
+ipcMain.handle('apply', async (_e, game, o = {}) => {
   if (busy) return { ok: false, error: 'فيه عملية شغّالة' };
-  if (await isGameRunning()) return { ok: false, error: 'اللعبة شغّالة. أغلقها ثم حاول من جديد.' };
-  busy = true; await closeMicWorker();
+  if (typeof game !== 'string' || !game) return { ok: false, error: 'اختر مجلد اللعبة أولًا.' };
+  busy = true;
   try {
+    if (await isGameRunning()) return { ok: false, error: 'اللعبة شغّالة. أغلقها ثم حاول من جديد.' };
+    await closeMicWorker();
     const files = [dataFile()];
     if (fs.existsSync(userFile())) files.push(userFile());
     const args = ['apply', '--game', game, '--overrides', ...files, '--dialect', o.dialect || 'hijazi', '--fix-source', fixSource()];
@@ -418,12 +447,39 @@ ipcMain.handle('apply', async (_e, game, o) => {
 });
 
 ipcMain.handle('restore', async (_e, game) => {
-  if (await isGameRunning()) return { ok: false, error: 'اللعبة شغّالة. أغلقها ثم حاول من جديد.' };
-  return runEngine(['restore', '--game', game, '--remove-backup'], (m) => win && win.webContents.send('log', m));
+  if (busy) return { ok: false, error: 'فيه عملية شغّالة' };
+  if (typeof game !== 'string' || !game) return { ok: false, error: 'اختر مجلد اللعبة أولًا.' };
+  busy = true;
+  try {
+    if (await isGameRunning()) return { ok: false, error: 'اللعبة شغّالة. أغلقها ثم حاول من جديد.' };
+    return await runEngine(['restore', '--game', game, '--remove-backup'], (m) => win && win.webContents.send('log', m));
+  } finally { busy = false; }
+});
+
+// ---- support tools ------------------------------------------------------------
+ipcMain.handle('diagnostics', () => {
+  const s = readSettings(), o = s.opts || {}, cpus = os.cpus(), home = os.homedir();
+  const hide = (v) => String(v || '').split(home).join('~');
+  const text = [
+    `Tarjim ${app.getVersion()} (${app.isPackaged ? 'installed' : 'dev'})`,
+    `Electron ${process.versions.electron} / Chrome ${process.versions.chrome} / Node ${process.versions.node}`,
+    `OS ${os.platform()} ${os.release()} ${os.arch()}`,
+    `CPU ${cpus[0] ? cpus[0].model.trim() : '?'} x${cpus.length}`,
+    `RAM ${(os.totalmem() / 2 ** 30).toFixed(1)} GB`,
+    `Game folder ${s.gamePath ? hide(s.gamePath) : 'not set'}`,
+    `Dialect ${o.dialect || 'hijazi'} / TTS ${o.ttsTier || '-'} / STT ${o.sttModel || '-'}`,
+  ].join('\n');
+  clipboard.writeText(text);
+  return text;
+});
+ipcMain.handle('open-data-folder', async () => {
+  const dir = app.getPath('userData');
+  fs.mkdirSync(dir, { recursive: true });
+  return (await shell.openPath(dir)) === '';
 });
 
 ipcMain.handle('get-user-overrides', () => { try { return JSON.parse(fs.readFileSync(userFile(), 'utf8')); } catch { return { Menu: {}, Controls: {} }; } });
-ipcMain.handle('save-user-overrides', (_e, data) => { fs.mkdirSync(path.dirname(userFile()), { recursive: true }); fs.writeFileSync(userFile(), JSON.stringify(data, null, 2), 'utf8'); return true; });
+ipcMain.handle('save-user-overrides', (_e, data) => { writeJsonAtomic(userFile(), cleanOverrides(data)); return true; });
 
-app.whenReady().then(() => { createWindow(); setupUpdater(); });
+if (gotLock) app.whenReady().then(() => { createWindow(); setupUpdater(); });
 app.on('window-all-closed', () => app.quit());

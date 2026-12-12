@@ -1,14 +1,14 @@
 {
   "name": "tarjim",
   "productName": "Tarjim",
-  "version": "1.3.1",
+  "version": "1.0.1",
   "description": "Arabic translation, voice and speech recognition for Scam With Your Friends",
-  "author": "Tarjim",
+  "author": "tarjm",
   "license": "MIT",
   "main": "main.js",
   "repository": {
     "type": "git",
-    "url": "https://github.com/REPLACE_ME/tarjim.git"
+    "url": "https://github.com/alhila511/Tarjim.git"
   },
   "scripts": {
     "assets": "node scripts/prepare-assets.js",
@@ -30,7 +30,7 @@
   "build": {
     "appId": "com.tarjim.arabic",
     "productName": "Tarjim",
-    "copyright": "Tarjim",
+    "copyright": "tarjm",
     "icon": "assets/icon.png",
     "files": [
       "main.js",
@@ -74,8 +74,8 @@
     },
     "publish": {
       "provider": "github",
-      "owner": "REPLACE_ME",
-      "repo": "tarjim",
+      "owner": "alhila511",
+      "repo": "Tarjim",
       "releaseType": "release"
     }
   }

@@ -5,7 +5,7 @@ const hash=(file,algorithm='sha256',encoding='hex')=>crypto.createHash(algorithm
 assert.match(pkg.version,/^\d+\.\d+\.\d+$/,'Public releases must use a stable version');
 assert.equal(require('../package-lock.json').version,pkg.version);
 assert.equal(require('../package-lock.json').packages[''].version,pkg.version);
-assert.equal(pkg.build.publish.owner,'REPLACE_ME');assert.equal(pkg.build.publish.repo,'tarjim');
+assert.equal(pkg.build.publish.owner,'alhila511');assert.equal(pkg.build.publish.repo,'Tarjim');
 if(process.env.GITHUB_REF_TYPE==='tag')assert.equal(process.env.GITHUB_REF_NAME,'v'+pkg.version);
 const files=execFileSync('git',['ls-files','--cached','--others','--exclude-standard','-z'],{cwd:root}).toString().split('\0').filter(Boolean);
 for(const file of files){

@@ -56,4 +56,4 @@ application or source update. Reported sample results are not general accuracy g
 
 ## Origin
 
-Tarjim is a fork of the MIT-licensed **tarjim** project (Copyright (c) 2026 tarjim). The original copyright and license notice are kept in `LICENSE`.
+Tarjim is a fork of the MIT-licensed **brave** project (Copyright (c) 2026 brave). The original copyright and license notice are kept in `LICENSE`.
