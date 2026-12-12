@@ -22,6 +22,6 @@
 
 الإصدار العام لا يتضمن شخصية أو صورة أو تسجيل صوت لشخص حقيقي. استخدم صورًا وأصواتًا تملك حقوقها أو موافقة أصحابها الصريحة. التفاصيل والخصوصية وحدود المسؤولية في [README](https://github.com/0xtaim24/Tarjim-arabic-games#readme).
 
-[الدعم والمساعدة](https://discord.gg/ZCxu8kXkS) · [اقتراح تحسين](https://github.com/0xtaim24/Tarjim-arabic-games/issues) · [دعم التطوير عبر PayPal](https://www.paypal.com/donate/?hosted_button_id=HU98R2TSB4ZCY)
+[الدعم والمساعدة](https://discord.gg/ZCxu8kXkS) · [اقتراح تحسين](https://github.com/alhila511/Tarjim/issues/1#issue-6963444486) · [دعم التطوير عبر PayPal](https://www.paypal.com/donate/?hosted_button_id=HU98R2TSB4ZCY)
 
 إن شاء الله، دعمكم يساعدني أواصل تطوير الأداة وتحسين جهاز الاختبار وإضافة اقتراحاتكم المناسبة في تحديثات قادمة حسب الوقت والإمكانات.
